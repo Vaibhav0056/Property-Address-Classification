@@ -1,119 +1,146 @@
-# Property Address Classification
+# Property Address Classification | Indian Real Estate NLP
 
-A text classification pipeline that categorizes Indian property addresses into five categories — built as part of an ML assignment.
+### Classify unstructured Indian property addresses into actionable property categories
 
-## What This Does
+This project compares traditional machine learning and neural text models for classifying noisy property address descriptions. It includes a complete training notebook, saved model artifacts, evaluation plots, and a script for inference and test-set evaluation.
 
-Given a raw property address like `"Flat No 301, 3rd Floor, A-Wing, Sunshine CHS, Kothrud, Pune"`, the model predicts which category it belongs to:
+**Best test result:** DistilBERT — **91.27% accuracy** and **0.897 macro F1** across five classes.
 
-- **flat** — apartments, flats in residential buildings/societies
-- **houseorplot** — independent houses, plots, villas, bungalows
-- **landparcel** — agricultural land, vacant land, survey number entries
-- **commercial unit** — shops, offices, showrooms, warehouses
-- **others** — ambiguous, incomplete, or broken entries
+## Contents
 
-## How I Approached It
+- [Project overview](#project-overview)
+- [Results](#results)
+- [Approach](#approach)
+- [Repository structure](#repository-structure)
+- [Quick start](#quick-start)
+- [Train the models](#train-the-models)
+- [Data and evaluation](#data-and-evaluation)
 
-I tried three different approaches and compared them:
+## Project overview
 
-1. **Traditional ML** — TF-IDF features fed into 6 classifiers (Logistic Regression, SVM, Naive Bayes, Random Forest, Gradient Boosting, XGBoost). These work surprisingly well because property addresses have strong keyword signals.
+Given an address such as `Flat No 301, 3rd Floor, A-Wing, Sunshine CHS, Kothrud, Pune`, the pipeline predicts one of these labels:
 
-2. **BiLSTM + Attention** — A bidirectional LSTM that reads the address from both directions, with an attention layer that learns to focus on the most important words.
+| Label | Description |
+| --- | --- |
+| `commercial unit` | Shops, offices, showrooms, and similar commercial premises |
+| `flat` | Flats and apartments in residential buildings or societies |
+| `houseorplot` | Independent houses, plots, villas, and bungalows |
+| `landparcel` | Agricultural, vacant, or otherwise undeveloped land |
+| `others` | Ambiguous, incomplete, or unmatched entries |
 
-3. **DistilBERT** — Fine-tuned a pre-trained transformer model. Since BERT already understands English, it only needs to learn our specific task.
+## Results
 
-See `approach.txt` for the detailed methodology.
+The models were evaluated on the same stratified test split of 2,360 examples. Macro F1 is the primary comparison metric because it gives each class equal weight despite class imbalance.
 
-## Files
+| Model | Accuracy | Macro F1 |
+| --- | ---: | ---: |
+| **DistilBERT** | **0.913** | **0.897** |
+| BiLSTM + Attention | 0.903 | 0.889 |
+| Linear SVM | 0.895 | 0.877 |
+| Random Forest | 0.889 | 0.870 |
+| Gradient Boosting | 0.883 | 0.868 |
+| XGBoost | 0.883 | 0.866 |
+| Logistic Regression | 0.879 | 0.863 |
+| Multinomial Naive Bayes | 0.816 | 0.791 |
 
+Values are rounded to three decimal places from `saved_models/model_comparison.csv`. The plots below show the model comparison, confusion matrices, and neural-model training curves.
+
+### Model comparison
+
+![Macro F1 comparison across all eight models](Images/comparison.png)
+
+### Traditional machine learning confusion matrices
+
+![Confusion matrices for six TF-IDF machine learning models](Images/ml_confusion_matrices.png)
+
+### BiLSTM with attention
+
+![BiLSTM confusion matrix](Images/bilstm_confusion_matrix.png)
+
+![BiLSTM training and validation loss and accuracy](Images/bilstm_curves.png)
+
+### DistilBERT
+
+![DistilBERT confusion matrix](Images/distilbert_confusion_matrix.png)
+
+![DistilBERT training and validation loss and accuracy](Images/distilbert_curves.png)
+
+## Approach
+
+The pipeline cleans inconsistent address text, including embedded whitespace, common abbreviations, special characters, and API error strings. It preserves slashes and hyphens because they can carry meaning in unit and plot identifiers.
+
+Three families of models are compared:
+
+1. **TF-IDF classifiers:** Logistic Regression, calibrated Linear SVM, Multinomial Naive Bayes, Random Forest, Gradient Boosting, and XGBoost. Word n-grams (1–3) capture both individual terms and address phrases.
+2. **BiLSTM with self-attention:** A bidirectional recurrent model that learns useful token patterns from the address sequence.
+3. **DistilBERT:** `distilbert-base-uncased` fine-tuned for the five-class task.
+
+The full methodology and preprocessing details are in [`approach.txt`](approach.txt); the training workflow is in [`property_address_classifier.ipynb`](property_address_classifier.ipynb).
+
+## Repository structure
+
+```text
+.
+├── Images/                         # Comparison, confusion matrix, and training plots
+├── saved_models/                   # Trained model and preprocessing artifacts
+├── approach.txt                    # Methodology notes
+├── property_address_classifier.ipynb  # End-to-end training notebook
+├── reproduce_results.py            # Inference and test-set evaluation CLI
+├── task_dataset - dataset.csv      # Dataset used by the notebook and evaluation script
+└── README.md
 ```
-property_address_classifier.ipynb   <- main notebook (run this on Kaggle)
-reproduce_results.py                <- test predictions without retraining
-approach.txt                        <- detailed write-up of the approach
-README.md                           <- you're reading it
-```
 
-After running the notebook, it generates these in `saved_models/`:
+## Quick start
 
-```
-label_encoder.joblib         # maps category names to/from numbers
-tfidf_vectorizer.joblib      # fitted TF-IDF vectorizer
-best_ml_model.joblib          # best traditional ML classifier
-bilstm_vocab.joblib           # word-to-index mapping for the LSTM
-bilstm_best.pth               # best BiLSTM weights
-distilbert_best/              # fine-tuned DistilBERT model + tokenizer
-model_comparison.csv          # scores for all 8 models
-model_metadata.txt            # info about the winning model
-*.png                         # confusion matrices, training curves, comparisons
-```
+Install the packages used by the inference and evaluation script:
 
-## How to Run
-
-1. Upload `task_dataset - dataset.csv` as a Kaggle dataset
-2. Create a new Kaggle notebook and turn on **GPU** (Settings → Accelerator → GPU)
-3. Upload `property_address_classifier.ipynb`
-4. Run all cells — takes about 15 minutes on a Kaggle GPU
-5. Download the `saved_models/` folder from the Output tab
-
-The dataset path in the notebook is set to `/kaggle/input/task-dataset/task_dataset - dataset.csv` — update it if your Kaggle dataset has a different path.
-
-## Reproducing Results (Without Retraining)
-
-If you already have the `saved_models/` folder (from a previous notebook run), you can test predictions and reproduce evaluation metrics without running the full training pipeline. Use `reproduce_results.py` for this.
-
-**Install dependencies first:**
-
-```
+```bash
 pip install numpy pandas scikit-learn joblib torch transformers xgboost
 ```
 
-**Predict on sample addresses** (uses the best ML model by default, no GPU needed):
+Run sample predictions with the saved TF-IDF model:
 
-```
+```bash
 python reproduce_results.py
 ```
 
-**Predict a specific address:**
+Predict a single address:
 
-```
-python reproduce_results.py --address "Flat No 301, A-Wing, Sunshine CHS, Kothrud, Pune"
+```bash
+python reproduce_results.py --address "Flat No 301, A-Wing, Sunshine CHS, Pune"
 ```
 
-**Use a different model** — choose between `ml`, `bilstm`, or `distilbert`:
+Choose a model explicitly:
 
-```
+```bash
+python reproduce_results.py --model ml
 python reproduce_results.py --model bilstm
 python reproduce_results.py --model distilbert
 ```
 
-**Evaluate on the full test set** (reproduces exact metrics from training):
+Evaluate a saved model on the full test split (requires the CSV dataset in the repository root):
 
-```
+```bash
 python reproduce_results.py --evaluate
 python reproduce_results.py --evaluate --model bilstm
 python reproduce_results.py --evaluate --model distilbert
 ```
 
-For evaluation, `task_dataset - dataset.csv` must be in the same directory. The script uses the same random seed and stratified split as training, so the metrics will match exactly.
+The ML option loads the saved TF-IDF classifier. The neural options require their corresponding model artifacts under `saved_models/`; DistilBERT inference may download its base tokenizer files if they are not present locally.
 
-### Which Files You Need
+## Train the models
 
-| What you want to do | Required files from `saved_models/` |
-|---|---|
-| ML model predictions | `label_encoder.joblib`, `tfidf_vectorizer.joblib`, `best_ml_model.joblib` |
-| BiLSTM predictions | `label_encoder.joblib`, `bilstm_vocab.joblib`, `bilstm_best.pth` |
-| DistilBERT predictions | `label_encoder.joblib`, `distilbert_best/` (entire folder) |
-| Full test set evaluation | Any of the above + `task_dataset - dataset.csv` |
+The notebook is configured for Kaggle. To train from scratch:
 
-## What's in the Notebook
+1. Add `task_dataset - dataset.csv` to a Kaggle dataset.
+2. Open `property_address_classifier.ipynb` in a Kaggle notebook and enable a GPU accelerator.
+3. Update the dataset path in the notebook if the Kaggle input directory differs.
+4. Run the notebook to preprocess the data, train and compare the models, and save artifacts to `saved_models/`.
 
-The notebook walks through the full pipeline step by step:
-- Loading and exploring the data (class distribution, sample addresses, data quality checks)
-- Text preprocessing (handling JSON errors, newlines, abbreviations, special characters)
-- Visualization of cleaning results and token length distributions
-- Training 6 ML classifiers on TF-IDF features
-- Training a BiLSTM with attention (with training curves and overfitting analysis)
-- Fine-tuning DistilBERT (with training curves and overfitting analysis)
-- Side-by-side comparison of all 8 models
-- Saving all artifacts for reproducibility
-- Inference demo on sample addresses
+Training time depends on the selected hardware and model settings.
+
+## Data and evaluation
+
+The recorded run contains 11,797 examples: 9,437 for training and 2,360 for testing. The split is stratified and uses random seed `42`. Accuracy and macro F1 are reported for all eight models; confusion matrices are included for each model family. Training and validation curves are provided for BiLSTM and DistilBERT.
+
+The saved evaluation summary is [`saved_models/model_comparison.csv`](saved_models/model_comparison.csv), and [`saved_models/model_metadata.txt`](saved_models/model_metadata.txt) records the selected model and split sizes.
