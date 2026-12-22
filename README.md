@@ -1,20 +1,31 @@
-# Property Address Classification | Indian Real Estate NLP
+<h1 align="center">Property Address Classification | Real Estate Intelligence</h1>
 
-### Classify unstructured Indian property addresses into actionable property categories
+<hr>
+
+<p align="center"><strong>Machine learning for classifying unstructured Indian property addresses</strong></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn">
+  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch">
+  <img src="https://img.shields.io/badge/Transformers-DistilBERT-FFD21E" alt="Hugging Face Transformers and DistilBERT">
+  <img src="https://img.shields.io/badge/Macro%20F1-0.897-6f42c1" alt="Best macro F1: 0.897">
+</p>
+
+<p align="center"><em>Turning messy property addresses into reliable property categories.</em></p>
+
+<p align="center">
+  <a href="#project-overview">Overview</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#approach">Approach</a> ·
+  <a href="#quick-start">Quickstart</a> ·
+  <a href="#train-the-models">Training</a> ·
+  <a href="#data-and-evaluation">Evaluation</a>
+</p>
 
 This project compares traditional machine learning and neural text models for classifying noisy property address descriptions. It includes a complete training notebook, saved model artifacts, evaluation plots, and a script for inference and test-set evaluation.
 
 **Best test result:** DistilBERT — **91.27% accuracy** and **0.897 macro F1** across five classes.
-
-## Contents
-
-- [Project overview](#project-overview)
-- [Results](#results)
-- [Approach](#approach)
-- [Repository structure](#repository-structure)
-- [Quick start](#quick-start)
-- [Train the models](#train-the-models)
-- [Data and evaluation](#data-and-evaluation)
 
 ## Project overview
 
